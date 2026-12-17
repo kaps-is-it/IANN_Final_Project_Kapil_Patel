@@ -1,5 +1,7 @@
 # GrainSight
 
+[Open the live GrainSight app](https://grainsight-ai.streamlit.app/)
+
 A COSC 31000 project that classifies individual wheat kernels from seven numerical measurements. The Streamlit app loads a trained TensorFlow/Keras network, supports CSV batches and displays validation and test results.
 
 ![GrainSight single kernel interface](docs/app.png)
@@ -58,8 +60,6 @@ Wide trained for 104 epochs. **Test accuracy was 85% (34/40), macro F1 0.848.** 
 - [App](app.py) provides the three tabs. [Tests](test_project.py) replay saved predictions and check invalid inputs.
 - [Demo notes](docs/demo.md) explain the presentation and likely questions.
 
-## Hosting later
+## Deployment
 
-For [Streamlit Community Cloud](https://streamlit.io/cloud), publish the project to GitHub, select main, app.py and Python 3.11. Community Cloud supports free public apps. Verify cold startup and memory usage with TensorFlow.
-
-For [Google Cloud Run](https://cloud.google.com/run/pricing), the supplied Dockerfile reads PORT and runs Streamlit. Start with 2 GiB RAM, one CPU, zero minimum instances and one maximum instance for a class demo. Build on Linux amd64 with Cloud Build. Check billing, build and registry costs before creating resources. The container has not yet been built or cloud-tested. Never expose the local MLflow server. Add the live URL here after testing in a signed-out browser.
+Streamlit Community Cloud serves [GrainSight](https://grainsight-ai.streamlit.app/) from the main branch using app.py and Python 3.11. The app loads results/grain.keras with its saved normalization layer. If the app is asleep, wake it and allow time for TensorFlow to load. MLflow runs locally.
