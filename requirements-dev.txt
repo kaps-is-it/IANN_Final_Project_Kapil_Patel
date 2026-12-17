@@ -7,3 +7,4 @@ nbconvert==7.16.6
 ipykernel==6.29.5
 jupyterlab==4.4.3
 pytest==8.4.1
+SQLAlchemy==2.0.41

@@ -2,3 +2,4 @@ tensorflow==2.18.1
 numpy==1.26.4
 pandas==2.2.3
 streamlit==1.50.0
+keras==3.8.0
