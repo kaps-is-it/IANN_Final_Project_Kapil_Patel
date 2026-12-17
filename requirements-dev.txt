@@ -1,0 +1,9 @@
+-r requirements.txt
+mlflow==2.22.2
+scikit-learn==1.6.1
+matplotlib==3.10.1
+seaborn==0.13.2
+nbconvert==7.16.6
+ipykernel==6.29.5
+jupyterlab==4.4.3
+pytest==8.4.1
