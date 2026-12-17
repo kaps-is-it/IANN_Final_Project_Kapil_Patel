@@ -1,0 +1,9 @@
+.venv/
+.git/
+*.db*
+mlruns/
+*.log
+.env
+.streamlit/secrets.toml
+__pycache__/
+.ipynb_checkpoints/

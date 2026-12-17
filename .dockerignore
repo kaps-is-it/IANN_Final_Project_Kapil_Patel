@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!app.py
+!grain.py
+!results/
+!.streamlit/
+.streamlit/secrets.toml
