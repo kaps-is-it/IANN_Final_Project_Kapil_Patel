@@ -4,7 +4,6 @@
 
 A COSC 31000 project that classifies individual wheat kernels from seven numerical measurements. The Streamlit app loads a trained TensorFlow/Keras network, supports CSV batches and displays validation and test results.
 
-![GrainSight single kernel interface](docs/app.png)
 
 ## Run locally
 
