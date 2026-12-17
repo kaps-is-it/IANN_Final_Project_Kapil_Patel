@@ -56,7 +56,7 @@ Wide trained for 104 epochs. **Test accuracy was 85% (34/40), macro F1 0.848.** 
 - [Notebook](GrainSight.ipynb) contains executed analysis, source walkthrough, charts and errors.
 - [Training](train.py) handles splitting, experiments, model selection and evaluation.
 - [Shared inference](grain.py) validates inputs, orders features and labels probabilities.
-- [App](app.py) provides the three tabs. [Tests](test_project.py) replay saved predictions and check invalid inputs.
+- [App](app.py) provides the prediction form and two expandable sections. [Tests](test_project.py) replay saved predictions and check invalid inputs.
 - [Demo notes](docs/demo.md) explain the presentation and likely questions.
 
 ## Deployment

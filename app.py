@@ -21,45 +21,50 @@ def load_network(modified):
 
 
 model = load_network((OUT / "grain.keras").stat().st_mtime)
-st.title("Wheat Seed Classification")
-st.write("COSC 31000 – Final Project")
+st.markdown("""
+<style>
+.stApp {filter: grayscale(1); background: white; color: black}
+.stMainBlockContainer {padding-top: 3rem}
+.stApp :is(p, label, small, input, button, summary, th, td) {color: black}
+.stApp :is(button, summary, [data-baseweb="input"]) {
+    background: white; border-radius: 0; border-color: black;
+}
+.stApp button:hover {text-decoration: underline}
+</style>
+""", unsafe_allow_html=True)
+st.subheader("Wheat Seed Classification", anchor=False)
 
-single, batch, performance = st.tabs(["Single kernel", "Batch CSV", "Model results"])
-with single:
-    st.write("Choose a sample or enter your own measurements. The prediction updates automatically.")
-    options = ["Sample A", "Sample B", "Sample C"]
-    sample = st.radio("Training example", options, horizontal=True)
-    idx = options.index(sample)
+options = ["Sample A", "Sample B", "Sample C"]
+sample = st.radio("Training example", options, horizontal=True)
+idx = options.index(sample)
 
-    fields = ["Area", "Perimeter", "Compactness", "Kernel length", "Kernel width",
-              "Asymmetry coefficient", "Groove length"]
-    if st.button("Reset example"):
-        for i in range(len(fields)):
-            st.session_state[f"{idx}-{i}"] = float(samples.iloc[idx, i])
+fields = ["Area", "Perimeter", "Compactness", "Kernel length", "Kernel width",
+          "Asymmetry coefficient", "Groove length"]
+if st.button("Reset example"):
+    for i in range(len(fields)):
+        st.session_state[f"{idx}-{i}"] = float(samples.iloc[idx, i])
 
-    cols = st.columns(2)
-    values = []
-    for i, label in enumerate(fields):
-        key = f"{idx}-{i}"
-        if key not in st.session_state:
-            st.session_state[key] = float(samples.iloc[idx, i])
-        value = cols[i % 2].number_input(
-            label, key=key, format="%.4f", step=.0001 if i == 2 else .01,
-            help=f"Training range {limits[0][i]:.4f} to {limits[1][i]:.4f}")
-        values.append(value)
+cols = st.columns(2)
+values = []
+for i, label in enumerate(fields):
+    key = f"{idx}-{i}"
+    if key not in st.session_state:
+        st.session_state[key] = float(samples.iloc[idx, i])
+    value = cols[i % 2].number_input(
+        label, key=key, format="%.4f", step=.0001 if i == 2 else .01,
+        help=f"Training range {limits[0][i]:.4f} to {limits[1][i]:.4f}")
+    values.append(value)
 
-    try:
-        row = predict(model, pd.DataFrame([values], columns=FEATURES), limits).iloc[0]
-        st.write("**Predicted variety:**", row["Prediction"])
-        if row["Outside training range"]:
-            st.warning("At least one value lies outside the training range. Check your units.")
-        st.text("    ".join(f"{name}: {row[name]:.1%}" for name in NAMES))
-        st.caption("These are model probabilities for this kernel. See Model results for test accuracy.")
-    except ValueError as error:
-        st.error(str(error))
+try:
+    row = predict(model, pd.DataFrame([values], columns=FEATURES), limits).iloc[0]
+    st.write("**Predicted variety:**", row["Prediction"])
+    if row["Outside training range"]:
+        st.write("At least one value lies outside the training range. Check your units.")
+    st.text("    ".join(f"{name}: {row[name]:.1%}" for name in NAMES))
+except ValueError as error:
+    st.write(str(error))
 
-with batch:
-    st.subheader("Classify a batch")
+with st.expander("Batch CSV"):
     st.write("Upload up to 1,000 kernels using the seven headers in the template. Omit the Type column.")
     st.download_button("Download example CSV", samples.to_csv(index=False), "kernels.csv", "text/csv")
     upload = st.file_uploader("Measurements", type="csv")
@@ -69,15 +74,15 @@ with batch:
             st.dataframe(result, hide_index=True)
             st.download_button("Download predictions", result.to_csv(index=False), "predictions.csv", "text/csv")
         except (ValueError, UnicodeError) as error:
-            st.error(str(error))
-with performance:
-    st.subheader("Held-out test results")
+            st.write(str(error))
+with st.expander("Model results"):
+    st.write("Test results")
     st.write(f"Accuracy: {info['accuracy']:.1%}")
     st.write(f"Macro F1: {info['macro_f1']:.3f}")
     st.write(f"Test kernels: {len(info['test_rows'])}")
     st.write("Confusion matrix · Rows show the true variety. Columns show the prediction.")
     st.table(pd.DataFrame(info["matrix"], index=NAMES, columns=NAMES))
-    st.subheader("Model selection")
+    st.write("Model selection")
     folds = pd.read_csv(OUT / "folds.csv")
     st.table(folds.groupby("candidate").agg(Accuracy=("accuracy","mean"),
              Macro_F1=("macro_f1","mean"), F1_SD=("macro_f1","std")).style.format("{:.3f}"))
