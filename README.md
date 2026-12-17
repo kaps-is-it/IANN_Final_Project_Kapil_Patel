@@ -1,64 +1,111 @@
-# GrainSight
+# Wheat Seed Classification
 
-[Open the live GrainSight app](https://grainsight-ai.streamlit.app/)
+**Kapil Patel**  
+COSC 31000 Introduction to Artificial Neural Networks  
+Final Project
 
-A COSC 31000 project that classifies individual wheat kernels from seven numerical measurements. The Streamlit app loads a trained TensorFlow/Keras network, supports CSV batches and displays validation and test results.
+[Try my Streamlit app](https://grainsight-ai.streamlit.app/) · [Open my notebook](GrainSight.ipynb) · [View the GitHub repository](https://github.com/kaps-is-it/IANN_Final_Project_Kapil_Patel)
 
+For my final project, I wanted to see how well a neural network could tell three varieties of wheat apart just from the size and shape of a kernel. The three varieties in my dataset are Kama, Rosa and Canadian.
 
-## Run locally
+I chose Wheat Seeds because I wanted to be able to follow one prediction all the way through the project. I can take a row from the CSV, see what happens to its seven measurements in the network and then enter those same numbers in the app to check the result. Having a small dataset also made it easier to try different versions of the network and compare them.
 
-From this directory use Python 3.11. On macOS or Linux with uv installed:
+## How to try it
+
+The easiest way to try the app is to switch between Sample A, B and C. I included these examples because most people probably don't know the perimeter or the asymmetry coefficient of a wheat kernel off the top of their head. You can also change any of the seven values and press Enter to see how the prediction changes.
+
+For example, when I select Sample A, the app predicts Kama and gives it a score of about 99.7%. That percentage is for one kernel. The model's accuracy on the separate test set was **85%**. I explain how I got that number below.
+
+To try several kernels at once, open **Batch CSV** and download the [example file](results/examples.csv). Keep the seven column names and leave out the Type column since that's what the model is trying to predict. You can upload up to 1,000 rows and download the predictions.
+
+## How I prepared the data
+
+I used the [Wheat Seeds dataset on Kaggle](https://www.kaggle.com/datasets/jmcaro/wheat-seedsuci). The original [UCI Seeds dataset](https://archive.ics.uci.edu/dataset/236/seeds) has 210 rows. The [CSV I worked with](seeds.csv) has 199. I checked for missing values and repeated measurements and didn't find any, so I kept all 199 rows.
+
+Each row gives the area, perimeter, compactness, length, width, asymmetry coefficient and groove length of one kernel. The last column, Type, tells me which variety it is. I used 1 for Kama, 2 for Rosa and 3 for Canadian. In the training code I subtract one from each label because the three output positions in the network start at zero.
+
+One detail that mattered here was the order of the rows. The CSV is sorted by variety. If I had just taken the last 40 rows for testing, every one of them would have been Canadian. I used a stratified split instead so that all three varieties were represented in both groups. I set aside 40 kernels for testing and used the other 159 for training and validation.
+
+## How I compared the models
+
+I started with logistic regression because I wanted to know how well a simpler model could do on the same measurements. Then I tried three neural networks in TensorFlow and Keras. First I increased the number of neurons in the two hidden layers. Then I kept those sizes the same and added dropout to see if it helped.
+
+I used four-fold cross-validation so that each of the 159 kernels got a turn in the validation set. I used the same four groups for every model. For each round, I calculated the scaling values using only the training rows. I saved the normalization layer inside the neural network so the app can take measurements in their original units.
+
+I compared the models using macro F1. It gives each variety equal weight when averaging the three F1 scores.
+
+| Model | Hidden layers | Average validation macro F1 |
+| --- | --- | ---: |
+| Logistic regression | None | 0.9681 |
+| Small | 16 and 8 neurons | 0.9746 |
+| Wide | 32 and 16 neurons | 0.9810 |
+| Dropout | 32 and 16 neurons with 20% dropout | 0.9682 |
+
+The Wide network came out ahead. What stood out to me was how close logistic regression was to the neural networks. Adding dropout to the Wide network actually brought its average score down in this experiment.
+
+I used Adam with a learning rate of 0.001 and a batch size of 16. I allowed up to 120 epochs and used early stopping if the validation loss didn't improve for 12 epochs.
+
+The best epochs for Wide were 88, 120, 67 and 120. After sorting them, the two middle numbers were 88 and 120. Their average is 104. That's where the **104 epochs** in my final training run came from. I trained Wide again on all 159 development rows for that many epochs.
+
+## How well did it work?
+
+The model got **34 out of 40** test kernels right. That gave me 85% test accuracy and a macro F1 of 0.848.
+
+I looked at the confusion matrix to see where the six mistakes happened. Four were mix-ups between Kama and Canadian, and the other two were between Kama and Rosa. Every mistake involved Kama in one direction or the other.
+
+The average validation accuracy for Wide was 98.1%, so there was a fairly big drop on the test set. I used the validation scores to choose the network and decide when to stop training. The test rows were kept out of both decisions, which is why I report 85% as my final accuracy. With only 40 test kernels, even one more mistake changes that number by 2.5 percentage points.
+
+If I continued this project, I'd try measurements from another harvest to see if the same varieties still get mixed up. The current model only knows three varieties, so even if someone enters measurements from a different variety, it will still pick one of those three.
+
+## How the files work together
+
+I put the graphs, training curves and the six incorrect predictions in [GrainSight.ipynb](GrainSight.ipynb). The outputs are saved, so you can read through it without training the model again.
+
+- [train.py](train.py) splits the data, compares the models, records the runs in MLflow and saves the selected network.
+- [grain.py](grain.py) checks the measurements, puts the columns in the right order and turns the three output scores into a variety name.
+- [app.py](app.py) loads the [saved network](results/grain.keras) and uses the same prediction function for the form and the CSV upload.
+- [test_project.py](test_project.py) checks the data split, the saved scores and whether a kernel gets the same prediction on its own and in a batch.
+
+I deployed the app on Streamlit Community Cloud using Python 3.11. The app loads the saved model, so it doesn't have to train again when someone visits the page.
+
+## How to run it locally
+
+I used Python 3.11. On macOS or Linux, open a terminal in this folder and run the following commands.
 
 ```bash
-uv venv --python 3.11
+python3.11 -m venv .venv
 source .venv/bin/activate
-uv pip install -r requirements-dev.txt
-streamlit run app.py
+python -m pip install -r requirements-dev.txt
+python -m streamlit run app.py
 ```
 
-Alternatively create the environment with `python3.11 -m venv .venv`, activate it and use `python -m pip install -r requirements-dev.txt`. For inference alone install only `requirements.txt`. A trained model is included. The app does not retrain during requests.
+Open the local link Streamlit prints in the terminal. If you only want to run the app, you can install `requirements.txt` instead of `requirements-dev.txt`.
 
-Open http://localhost:8501. Change a field and press Enter, or select a sample. The three presets are development examples, not test evidence. For batches use [the template](results/examples.csv) with 1–1,000 rows, positive numeric values, compactness at most one, no Type field and the original measurement units. The app flags observations beyond the development ranges. Scores are uncalibrated and always distributed across three known varieties.
-
-## Reproduce the analysis
-
-Run each command from the repository root in the activated development environment. The UI and Jupyter server each need their own terminal.
+To open the notebook, stop Streamlit with Control C and run this command in the same terminal.
 
 ```bash
-python train.py
-python -m pytest -q
-mlflow ui --backend-store-uri sqlite:///tracking.db --host 127.0.0.1 --port 5050
 jupyter lab GrainSight.ipynb
 ```
 
-Training replaces files in results and appends five MLflow runs. The notebook reads those files by default. Set RETRAIN to True only to repeat training. Restart the app after retraining. Each candidate logs hyperparameters and fold scores with the fold number as the MLflow step. Each neural run includes four CSV histories. The final run includes the network and evaluation artifacts. Open the GrainSight experiment at http://127.0.0.1:5050 and select the most recent five completed runs. Local tracking files stay out of Git because artifact paths are machine specific. [Fold results](results/folds.csv) and [test metrics](results/summary.json) travel with the repository. Fixed seeds and deterministic TensorFlow operations help reproducibility, though platform differences can affect the outcome.
+To run the tests, use the following command with the same environment active.
 
-## Data and method
+```bash
+python -m pytest -q
+```
 
-The supplied seeds.csv has 199 unique rows, no missing cells and class counts 66, 68, 65. The [approved Kaggle dataset](https://www.kaggle.com/datasets/jmcaro/wheat-seedsuci) is based on [UCI Seeds](https://archive.ics.uci.edu/dataset/236/seeds) by Charytanowicz et al., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The reference has 210 rows. The reason for the difference is unknown. We kept the supplied file unchanged and used the conventional mapping 1 Kama, 2 Rosa and 3 Canadian. No image input is supported.
+## How to repeat the training
 
-1. Validate the seven features and encode Type as 0–2. Reserve 40 stratified cases with seed 42.
-2. Split the remaining 159 into four stratified folds. Each model fits its own scaling on training rows only.
-3. Compare logistic regression and three two-hidden-layer ANNs. Adam uses a learning rate of 0.001, batches of 16 and at most 120 epochs. Restore the lowest validation loss after 12 epochs without improvement.
-4. Select the ANN with the highest mean validation macro F1. Fit it on all development rows for the rounded median best epoch. Save normalization inside the model. Evaluate on the untouched test rows.
+I used MLflow to keep track of the settings and scores for each model. You can see the [fold scores](results/folds.csv) and [final test results](results/summary.json) without running MLflow.
 
-| Candidate | Hidden units | Mean accuracy | Mean macro F1 |
-|---|---|---:|---:|
-| Logistic regression | — | 96.88% | 0.9681 |
-| Small | 16, 8 | 97.50% | 0.9746 |
-| Wide | 32, 16 | 98.13% | 0.9810 |
-| Dropout 20% | 32, 16 | 96.88% | 0.9682 |
+To repeat the experiment, run the commands below. Training replaces the files in `results`, so make a copy first if you want to compare both runs. The notebook has a `retrain` option that runs the same code. You only need to do it once.
 
-Wide trained for 104 epochs. **Test accuracy was 85% (34/40), macro F1 0.848.** Four errors involved Kama and Canadian, two involved Kama and Rosa. Validation folds also guide stopping and selection, so validation results can be optimistic. Every test mistake changes accuracy by 2.5 percentage points. We cannot conclude that deep learning generally beats the linear model or that these results transfer to other harvests.
+```bash
+python train.py
+mlflow ui --backend-store-uri sqlite:///tracking.db --host 127.0.0.1 --port 5050
+```
 
-## File guide
+Open [MLflow](http://127.0.0.1:5050) and select GrainSight. Each training session adds five runs. The first four are the models in the comparison table. Look at `cv_macro_f1` to compare them. The fifth run contains the final network and its test scores.
 
-- [Notebook](GrainSight.ipynb) contains executed analysis, source walkthrough, charts and errors.
-- [Training](train.py) handles splitting, experiments, model selection and evaluation.
-- [Shared inference](grain.py) validates inputs, orders features and labels probabilities.
-- [App](app.py) provides the prediction form and two expandable sections. [Tests](test_project.py) replay saved predictions and check invalid inputs.
-- [Demo notes](docs/demo.md) explain the presentation and likely questions.
+## Dataset credit
 
-## Deployment
-
-Streamlit Community Cloud serves [GrainSight](https://grainsight-ai.streamlit.app/) from the main branch using app.py and Python 3.11. The app loads results/grain.keras with its saved normalization layer. If the app is asleep, wake it and allow time for TensorFlow to load. MLflow runs locally.
+Charytanowicz and colleagues, [Seeds](https://archive.ics.uci.edu/dataset/236/seeds), UCI Machine Learning Repository. The original dataset is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

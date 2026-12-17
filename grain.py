@@ -1,31 +1,46 @@
-"""Shared input contract for training, single predictions and CSV uploads."""
 import numpy as np
 import pandas as pd
 
-FEATURES = ["Area", "Perimeter", "Compactness", "Kernel.Length",
-            "Kernel.Width", "Asymmetry.Coeff", "Kernel.Groove"]
+#the model expects these seven measurements in the same order every time
+FEATURES = [
+    "Area", "Perimeter", "Compactness", "Kernel.Length",
+    "Kernel.Width", "Asymmetry.Coeff", "Kernel.Groove"
+]
 NAMES = ["Kama", "Rosa", "Canadian"]
 
 
-def measurements(frame):
-    if frame.empty or len(frame) > 1000:
-        raise ValueError("Provide between 1 and 1,000 rows.")
-    if set(frame.columns) != set(FEATURES) or len(frame.columns) != 7:
-        raise ValueError("Use exactly the seven columns in the example CSV.")
-    x = frame[FEATURES].apply(pd.to_numeric, errors="coerce").to_numpy(dtype="float32")
-    if not np.isfinite(x).all() or (x <= 0).any() or (x[:, 2] > 1).any():
-        raise ValueError("Use positive, finite numbers and compactness at most 1.")
-    return x
+def measurements(data):
+    #check the column names before putting them in the training order
+    if not 1 <= len(data) <= 1000:
+        raise ValueError("Enter between 1 and 1000 rows.")
+    if sorted(data.columns) != sorted(FEATURES):
+        raise ValueError("Use the seven column names from the example file.")
+
+    #convert invalid entries to missing values so we can catch them together
+    numbers = data[FEATURES].apply(pd.to_numeric, errors="coerce")
+    values = numbers.to_numpy(dtype="float32")
+    if not np.isfinite(values).all() or (values <= 0).any():
+        raise ValueError("Every measurement must be a positive, finite number.")
+    if (numbers["Compactness"] > 1).any():
+        raise ValueError("Compactness cannot be greater than 1.")
+    return values
 
 
-def predict(model, frame, limits):
-    x = measurements(frame)
-    outside = ((x < limits[0]) | (x > limits[1])).any(axis=1)
-    if np.any(x > 1000):
-        raise ValueError("Check the measurement units. Values above 1,000 are unsupported.")
-    scores = model(x, training=False).numpy()
-    result = frame[FEATURES].copy()
-    result["Prediction"] = np.array(NAMES)[scores.argmax(axis=1)]
-    result[NAMES] = scores
-    result["Outside training range"] = outside
+def predict(model, data, limits):
+    #the form sends one row and the uploaded file can send many
+    values = measurements(data)
+    if (values > 1000).any():
+        raise ValueError("Check the units. Values above 1000 are unsupported.")
+
+    #each row has three probabilities, the largest one gives the class
+    probabilities = model(values, training=False).numpy()
+    classes = probabilities.argmax(axis=1)
+    result = data[FEATURES].copy()
+    result["Prediction"] = [NAMES[number] for number in classes]
+    result[NAMES] = probabilities
+
+    #warn if even one measurement falls outside the range seen in training
+    low, high = limits
+    outside = (values < low) | (values > high)
+    result["Outside training range"] = outside.any(axis=1)
     return result
