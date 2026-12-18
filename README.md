@@ -4,7 +4,7 @@
 Introduction to Artificial Neural Networks  
 MLOps – End-to-End Machine Learning Lifecycle
 
-[Deployed model](https://grainsight-ai.streamlit.app/) · [Jupyter notebook with outputs](GrainSight.ipynb) · [GitHub repository](https://github.com/kaps-is-it/IANN_Final_Project_Kapil_Patel)
+[Deployed model](https://grainsight-ai.streamlit.app/) , [Jupyter notebook with outputs](GrainSight.ipynb) , [GitHub repository](https://github.com/kaps-is-it/IANN_Final_Project_Kapil_Patel)
 
 For my final project, I chose [Wheat Seeds](https://www.kaggle.com/datasets/jmcaro/wheat-seedsuci) from the four datasets listed in the instructions. My goal was to predict whether a wheat kernel belongs to the Kama, Rosa or Canadian variety using seven measurements.
 
